@@ -64,7 +64,19 @@ async function authOrPrompt(
     allowance.lnurlAuth &&
     (!account?.useMnemonicForLnurlAuth || account?.mnemonic)
   ) {
-    return await authFunction({ lnurlDetails, origin: message.origin });
+    // Use the globally selected LNURL-auth identity from settings
+    const settings = state.getState().settings;
+    const identities = settings.lnurlAuthIdentities || [
+      { index: 0, name: "Default", color: "#FECA00" },
+    ];
+    const activeIdx = settings.lnurlAuthActiveIdentity ?? 0;
+    const activeIdentity = identities[activeIdx] || identities[0];
+    const accountIndex = activeIdentity.index;
+    return await authFunction({
+      lnurlDetails,
+      origin: message.origin,
+      accountIndex,
+    });
   }
 
   return await authPrompt();

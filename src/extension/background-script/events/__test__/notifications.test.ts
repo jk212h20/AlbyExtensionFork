@@ -28,6 +28,8 @@ const settings: SettingsStorage = {
   userName: "",
   websiteEnhancements: true,
   nostrEnabled: false,
+  lnurlAuthIdentities: [{ index: 0, name: "Default", color: "#FECA00" }],
+  lnurlAuthActiveIdentity: 0,
 };
 
 const mockState = {

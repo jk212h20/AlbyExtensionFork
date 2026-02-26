@@ -27,6 +27,23 @@ function LNURLAuthComponent() {
   const [successMessage, setSuccessMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [accountIndex, setAccountIndex] = useState(0);
+  const [identities, setIdentities] = useState<
+    { index: number; name: string; color: string }[]
+  >([{ index: 0, name: "Default", color: "#FECA00" }]);
+
+  // Pre-populate identity from global setting
+  React.useEffect(() => {
+    api.getSettings().then((settings) => {
+      const ids = settings.lnurlAuthIdentities || [
+        { index: 0, name: "Default", color: "#FECA00" },
+      ];
+      setIdentities(ids);
+      const activeIdx = settings.lnurlAuthActiveIdentity ?? 0;
+      const active = ids[activeIdx] || ids[0];
+      setAccountIndex(active.index);
+    });
+  }, []);
 
   async function confirm() {
     try {
@@ -34,6 +51,7 @@ function LNURLAuthComponent() {
       const response = await api.lnurlAuth({
         origin,
         lnurlDetails: details,
+        accountIndex,
       });
 
       if (navState.isPrompt && origin?.host) {
@@ -107,6 +125,33 @@ function LNURLAuthComponent() {
                 }?`}
                 content={details.domain}
               />
+
+              <div className="my-4 mx-4">
+                <label className="block text-sm font-medium text-gray-500 dark:text-neutral-400 mb-1">
+                  Identity
+                </label>
+                <div className="flex items-center gap-2">
+                  <span
+                    className="w-3 h-3 rounded-full shrink-0"
+                    style={{
+                      backgroundColor:
+                        identities.find((id) => id.index === accountIndex)
+                          ?.color || "#FECA00",
+                    }}
+                  />
+                  <select
+                    className="flex-1 border border-gray-300 dark:border-neutral-700 rounded-md p-2 bg-white dark:bg-neutral-800 text-gray-900 dark:text-neutral-100"
+                    value={accountIndex}
+                    onChange={(e) => setAccountIndex(parseInt(e.target.value))}
+                  >
+                    {identities.map((id) => (
+                      <option key={id.index} value={id.index}>
+                        {id.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
 
               {errorMessage && (
                 <p className="my-2 mx-5 text-red-500">{errorMessage}</p>

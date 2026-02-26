@@ -28,9 +28,11 @@ const LNURLAUTH_CANONICAL_PHRASE =
 export async function authFunction({
   lnurlDetails,
   origin,
+  accountIndex = 0,
 }: {
   lnurlDetails: LNURLDetails;
   origin?: OriginData;
+  accountIndex?: number;
 }) {
   if (lnurlDetails.tag !== "login")
     throw new Error(
@@ -69,6 +71,13 @@ export async function authFunction({
       linkingKey = linkingKey.deriveChild(index);
     }
 
+    // Multi-account support: append account index for distinct identities per domain
+    // accountIndex 0 = standard LUD-04 behavior (no extra derivation step)
+    // accountIndex 1+ = additional identities via extra child derivation
+    if (accountIndex > 0) {
+      linkingKey = linkingKey.deriveChild(accountIndex);
+    }
+
     linkingKeyPriv = secp256k1.etc.bytesToHex(
       linkingKey.privateKey as Uint8Array
     );
@@ -94,6 +103,15 @@ export async function authFunction({
     const hashingKey = sha256(keyMaterialForSignature).toString(Hex);
 
     linkingKeyPriv = hmacSHA256(url.host, Hex.parse(hashingKey)).toString(Hex);
+
+    // Multi-account support for non-mnemonic path:
+    // Derive additional identity by HMAC-ing the linking key with the account index
+    if (accountIndex > 0) {
+      linkingKeyPriv = hmacSHA256(
+        Utf8.parse(accountIndex.toString()),
+        Hex.parse(linkingKeyPriv)
+      ).toString(Hex);
+    }
   }
 
   // make sure we got a linkingkey (just to be sure for whatever reason)
@@ -186,8 +204,8 @@ export function getPathSuffix(domain: string, privateKeyHex: string) {
 }
 
 const auth = async (message: MessageLnurlAuth) => {
-  const { lnurlDetails, origin } = message.args;
-  const response = await authFunction({ lnurlDetails, origin });
+  const { lnurlDetails, origin, accountIndex } = message.args;
+  const response = await authFunction({ lnurlDetails, origin, accountIndex });
   return { data: response };
 };
 

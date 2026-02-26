@@ -1,5 +1,6 @@
 import browser, { Runtime } from "webextension-polyfill";
 import { isManifestV3 } from "~/common/utils/mv3";
+import state from "../../state";
 import { MessageSetIcon } from "~/types";
 
 // Store all tabs with their respective icon
@@ -10,6 +11,32 @@ enum ExtensionIcon {
   Default = "alby_icon_yellow",
   Tipping = "alby_icon_blue",
   Active = "alby_icon_green",
+}
+
+// Map identity colors to existing icon color sets
+function getIconNameForColor(color: string): string {
+  const c = color.toUpperCase();
+  // Blue-ish colors
+  if (c === "#3498DB" || c === "#00BCD4") return "alby_icon_blue";
+  // Green-ish colors
+  if (c === "#2ECC71") return "alby_icon_green";
+  // Default to yellow for all others (yellow, orange, red, purple, pink, etc.)
+  return "alby_icon_yellow";
+}
+
+// Get the icon name based on current active identity
+function getIdentityIcon(): string {
+  try {
+    const settings = state.getState().settings;
+    const identities = settings.lnurlAuthIdentities;
+    const activeIdx = settings.lnurlAuthActiveIdentity ?? 0;
+    if (identities?.length && identities[activeIdx]) {
+      return getIconNameForColor(identities[activeIdx].color);
+    }
+  } catch {
+    // fallback
+  }
+  return ExtensionIcon.Default;
 }
 
 const setIconMessageHandler = async (
@@ -42,7 +69,13 @@ const setIcon = async (icon: string, tabId: number): Promise<void> => {
     return Promise.resolve();
   }
 
-  tabIcons.set(tabId, icon);
+  // If the icon is the default, check if we should use the identity color
+  let resolvedIcon = icon;
+  if (icon === ExtensionIcon.Default) {
+    resolvedIcon = getIdentityIcon();
+  }
+
+  tabIcons.set(tabId, resolvedIcon);
 
   // For Chrome (Manifest V3): Use browser theme (prefers-color-scheme)
   // For Firefox (Manifest V2): theme_icons in manifest.json handles OS-based icons automatically
@@ -68,10 +101,10 @@ const setIcon = async (icon: string, tabId: number): Promise<void> => {
   const iconsParams = {
     path: {
       // it's looking relative from the "js" folder
-      16: `../assets/icons/${icon}${theme}_16x16.png`,
-      32: `../assets/icons/${icon}${theme}_32x32.png`,
-      48: `../assets/icons/${icon}${theme}_48x48.png`,
-      128: `../assets/icons/${icon}${theme}_128x128.png`,
+      16: `../assets/icons/${resolvedIcon}${theme}_16x16.png`,
+      32: `../assets/icons/${resolvedIcon}${theme}_32x32.png`,
+      48: `../assets/icons/${resolvedIcon}${theme}_48x48.png`,
+      128: `../assets/icons/${resolvedIcon}${theme}_128x128.png`,
     },
     tabId,
   };
@@ -81,4 +114,4 @@ const setIcon = async (icon: string, tabId: number): Promise<void> => {
     : browser.browserAction.setIcon(iconsParams);
 };
 
-export { ExtensionIcon, setIcon, setIconMessageHandler };
+export { ExtensionIcon, getIdentityIcon, setIcon, setIconMessageHandler };
