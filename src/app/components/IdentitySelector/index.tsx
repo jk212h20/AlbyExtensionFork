@@ -28,25 +28,50 @@ export default function IdentitySelector() {
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    api.getSettings().then((settings) => {
-      if (settings.lnurlAuthIdentities?.length) {
-        setIdentities(settings.lnurlAuthIdentities);
-      }
-      setActiveIdx(settings.lnurlAuthActiveIdentity ?? 0);
-      setContainerMappings(settings.lnurlAuthContainerMappings ?? {});
-    });
+    async function init() {
+      const settings = await api.getSettings();
+      const identityList = settings.lnurlAuthIdentities?.length
+        ? settings.lnurlAuthIdentities
+        : [{ index: 0, name: "Default", color: "#FECA00" }];
+      const mappings = settings.lnurlAuthContainerMappings ?? {};
 
-    // Load Firefox containers if available
-    if (browser.contextualIdentities) {
-      browser.contextualIdentities
-        .query({})
-        .then((results) => {
-          setContainers(results as FirefoxContainer[]);
-        })
-        .catch(() => {
-          // Not available in this browser
+      setIdentities(identityList);
+      setContainerMappings(mappings);
+
+      // Determine which identity is actually active for the current tab
+      let effectiveIdx = settings.lnurlAuthActiveIdentity ?? 0;
+      try {
+        const [activeTab] = await browser.tabs.query({
+          active: true,
+          currentWindow: true,
         });
+        if (
+          activeTab?.cookieStoreId &&
+          activeTab.cookieStoreId !== "firefox-default"
+        ) {
+          const mapped = mappings[activeTab.cookieStoreId];
+          if (mapped !== undefined && identityList[mapped]) {
+            effectiveIdx = mapped;
+          }
+        }
+      } catch {
+        // tabs.query may fail in some contexts
+      }
+      setActiveIdx(effectiveIdx);
+
+      // Load Firefox containers if available
+      if (browser.contextualIdentities) {
+        browser.contextualIdentities
+          .query({})
+          .then((results) => {
+            setContainers(results as FirefoxContainer[]);
+          })
+          .catch(() => {
+            // Not available in this browser
+          });
+      }
     }
+    init();
   }, []);
 
   // Close dropdown on outside click
