@@ -30,6 +30,7 @@ const settings: SettingsStorage = {
   nostrEnabled: false,
   lnurlAuthIdentities: [{ index: 0, name: "Default", color: "#FECA00" }],
   lnurlAuthActiveIdentity: 0,
+  lnurlAuthContainerMappings: {},
 };
 
 const mockState = {

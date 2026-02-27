@@ -20,6 +20,7 @@
     "tabs",
     "unlimitedStorage",
     "contextMenus",
+    "contextualIdentities",
     "*://*/*"
   ],
   "__chrome__permissions": [

@@ -921,6 +921,8 @@ export interface SettingsStorage {
   nostrEnabled: boolean;
   lnurlAuthIdentities: LnurlAuthIdentity[];
   lnurlAuthActiveIdentity: number; // index into lnurlAuthIdentities array
+  // Maps Firefox container cookieStoreId (e.g. "firefox-container-1") → identity array index
+  lnurlAuthContainerMappings: Record<string, number>;
 }
 
 export interface Badge {
