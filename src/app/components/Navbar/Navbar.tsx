@@ -1,4 +1,5 @@
 import AccountMenu from "../AccountMenu";
+import IdentitySelector from "../IdentitySelector";
 import UserMenu from "../UserMenu";
 
 type Props = {
@@ -15,6 +16,7 @@ export default function Navbar({ children }: Props) {
             <nav className="ml-8 space-x-8 hidden md:flex">{children}</nav>
           )}
         </div>
+        <IdentitySelector />
         <AccountMenu />
       </div>
     </div>

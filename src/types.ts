@@ -471,6 +471,7 @@ export interface MessageLnurlAuth {
       url: string;
       domain: string;
     };
+    accountIndex?: number; // Multi-account LNURL-auth: 0 = default, 1+ = additional identities
   };
   action: "lnurlAuth";
 }
@@ -901,6 +902,12 @@ export interface Allowance extends Omit<DbAllowance, "id"> {
   usedBudget: number;
 }
 
+export interface LnurlAuthIdentity {
+  index: number; // derivation index (0, 1, 2, ...)
+  name: string; // user-chosen name
+  color: string; // hex color for UI + icon tinting
+}
+
 export interface SettingsStorage {
   browserNotifications: boolean;
   websiteEnhancements: boolean;
@@ -912,6 +919,10 @@ export interface SettingsStorage {
   currency: CURRENCIES;
   exchange: SupportedExchanges;
   nostrEnabled: boolean;
+  lnurlAuthIdentities: LnurlAuthIdentity[];
+  lnurlAuthActiveIdentity: number; // index into lnurlAuthIdentities array
+  // Maps Firefox container cookieStoreId (e.g. "firefox-container-1") → identity array index
+  lnurlAuthContainerMappings: Record<string, number>;
 }
 
 export interface Badge {
